@@ -57,7 +57,21 @@ Monetary was **not** used to build the segments, because its link with churn is 
 | Active but fading | F 3-4 and R 1-2 | 2,154 | 4.27% | 5.65% |
 | Active and loyal | F 3-4 and R 3-4 | 2,850 | 1.86% | 3.26% |
 
-**Step 6. Churn prediction model.** **TO COMPLETE (Part 6): train/test split, cross-validation, handling of class imbalance, AUC / recall / precision, coefficients.**
+**Step 6. Churn prediction model (Python, scikit-learn).**
+- Removed `CLIENTNUM`, `Attrition_Flag` (it is the answer), `Avg_Open_To_Buy` (redundant) and `Age_Group` (repeats `Customer_Age`). Turned text columns into 0/1 columns (one-hot encoding).
+- Split 80% train (8,101 customers) / 20% test (2,026 customers), keeping the same churn share (16%) in both.
+- Logistic regression in a Pipeline (StandardScaler + model), with `class_weight="balanced"` because only 16% of customers left.
+- 5-fold stratified cross-validation on the train set: AUC 0.927 (std 0.005), recall 0.849 (std 0.024), precision 0.518 (std 0.012).
+- Final result on the hidden test set: **AUC 0.915, recall 0.818, precision 0.509**. The model caught 266 of 325 leavers, missed 59, and raised 257 false alarms.
+- The strongest weights go the same way as the exploration: more transactions and more products lower the risk of leaving, more contacts with the bank and more inactive months raise it.
+- `Total_Trans_Amt` has an unexpected positive weight. It is correlated with `Total_Trans_Ct` (0.81), so these two weights are not interpreted alone.
+- Scores for all 10,127 customers come from `cross_val_predict` (each customer is scored by a model that did not train on them). The exported scores have AUC 0.925. Risk levels: Low (under 0.4), Medium (0.4 to 0.7), High (above 0.7).
+
+| Risk level | Customers | Churn rate | Share of all churners |
+|---|---|---|---|
+| Low | 6,961 | 2.67% | 11% |
+| Medium | 1,263 | 19.08% | 15% |
+| High | 1,903 | 63.06% | 74% |
 
 **Step 7. Power BI dashboard.** **TO COMPLETE (Part 7): data model, DAX measures, 3 pages, screenshots.**
 
@@ -69,6 +83,7 @@ Monetary was **not** used to build the segments, because its link with churn is 
 5. Customers with 1 or 2 products leave at 26.9% (579 of 2,153), versus 11.4% (648 of 5,669) for those with 4 or more.
 6. Churn falls clearly as the Recency and Frequency scores rise (Frequency: 37% for score 1, 1% for score 4). Spending is not a straight line: customers with total amounts of 1,914 to 3,192 leave at 41-47%, while top spenders still leave at about 13%. The cause of the top spenders' churn is unknown.
 7. The "At risk" segment (24% of customers) holds 56% of all churners. Frequency matters more than recency: "Active but fading" customers leave at only 4.3%.
+8. The model's "High" risk group is 19% of customers and holds 74% of all churners (real churn rate 63%).
 
 ## 8. Retention recommendations
 **TO COMPLETE (Part 8).**
@@ -82,6 +97,8 @@ Monetary was **not** used to build the segments, because its link with churn is 
 - The Recency scores were chosen after looking at churn rates, so the segmentation describes the data and does not prove anything.
 - The results show links, not causes. For example, more contacts with the bank go with more churn, but we cannot say contacts cause churn.
 - Why high spenders leave at about 13% is not explained by this data.
+- The model's scores are pushed up by class balancing, so they rank customers well but are not real probabilities. The real churn rate per risk level is shown instead.
+- The test set has only 325 leavers, so the test scores have some uncertainty.
 
 ## 11. How to reproduce
 1. Download `BankChurners.csv` from Kaggle into `data/raw/`.
