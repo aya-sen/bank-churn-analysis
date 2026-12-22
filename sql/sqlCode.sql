@@ -1,3 +1,4 @@
+-- 3.1 Create the table
 CREATE TABLE clients (
     clientnum                TEXT,
     attrition_flag           TEXT,
@@ -24,12 +25,14 @@ CREATE TABLE clients (
     age_group                TEXT
 );
 
+-- 3.2 Check the data
 SELECT
     COUNT(*)                         AS total_clients,
     SUM(churn)                       AS churned_clients,
     ROUND(AVG(churn) * 100, 2)       AS churn_rate_pct
 FROM clients;
 
+-- 3.3 Churn rate by segment
 SELECT
     age_group,
     COUNT(*)                             AS clients,
@@ -67,7 +70,7 @@ GROUP BY gender
 ORDER BY churn_rate_pct DESC;
 
 
-
+-- 3.4 CTE: income vs overall rate
 WITH overall AS (
     SELECT AVG(churn) * 100 AS overall_rate
     FROM clients
@@ -88,7 +91,7 @@ FROM by_income b
 CROSS JOIN overall o
 ORDER BY diff_vs_overall DESC;
 
-
+----------
 WITH by_income AS (
     SELECT income_category,
            COUNT(*)   AS clients,
